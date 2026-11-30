@@ -94,6 +94,19 @@ nav a:hover { color: var(--ink); }
 .pt.on { fill: var(--accent); }
 .ring { fill: none; stroke: var(--accent); stroke-width: 1.2; pointer-events: none; }
 .hint { position: absolute; right: 0; bottom: 0; }
+.globe-box { overflow: hidden; }
+.zoom {
+  position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 4px;
+  padding: 4px; background: var(--bg); border: 1px solid var(--rule); border-radius: 999px;
+}
+.zoom button {
+  width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; cursor: pointer;
+  color: var(--ink); font: 500 16px/1 var(--mono);
+}
+.zoom #zoom-reset { width: auto; padding: 0 8px; border-radius: 999px; font-size: 11px; }
+.zoom button:hover:not([disabled]) { background: var(--surface); color: var(--accent); }
+.zoom button[disabled] { color: var(--rule); cursor: default; }
+.zoom span { font: 400 11px var(--mono); color: var(--muted); padding: 0 6px 0 2px; min-width: 4ch; font-variant-numeric: tabular-nums; }
 
 .readout { display: grid; gap: 18px; min-width: 0; }
 .readout h2 { margin: 0; font: 600 clamp(28px, 3.4vw, 40px)/1.02 var(--display); font-stretch: 78%; text-wrap: balance; }
@@ -232,9 +245,15 @@ footer .wrap {
   </section>
 
   <section class="wrap atlas" aria-label="Project locations">
-    <div class="label top"><span>Plate 01 · Orthographic globe</span><span>Drag to turn · Click a point</span></div>
+    <div class="label top"><span>Plate 01 · Orthographic globe</span><span>Drag to turn · Pinch or use + − to zoom</span></div>
     <div class="globe-box">
       <svg id="globe" viewBox="0 0 540 540" role="img" aria-label="Globe showing project locations"></svg>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out" disabled>−</button>
+        <button type="button" id="zoom-reset" aria-label="Reset zoom" disabled>1:1</button>
+        <span id="zoom-level" aria-live="polite">1.0×</span>
+      </div>
     </div>
     <div class="readout" id="readout" aria-live="polite"></div>
   </section>
@@ -482,7 +501,7 @@ function draw() {
 }
 
 function rotateTo(p) {
-  const target = [-p.lon, -p.lat * 0.6, 0];
+  const target = [-p.lon, -p.lat * (zoom > 1.2 ? 1 : 0.6), 0]; // centre exactly when zoomed in
   if (reduce) { rot = target; draw(); return; }
   const from = rot.slice();
   let dl = target[0] - from[0]; dl = ((dl + 540) % 360) - 180; // shortest way round
@@ -492,11 +511,54 @@ function rotateTo(p) {
     .tween("rot", () => t => { rot = i(t); draw(); });
 }
 
+/* Zoom: buttons, pinch (touch or trackpad) and Ctrl/⌘ + scroll. Plain scrolling still scrolls the page. */
+const ZMIN = 1, ZMAX = 8;
+let zoom = 1, zTarget = 1, pinching = false;
+const clampZ = z => Math.max(ZMIN, Math.min(ZMAX, z));
+function setZoom(z, fromAnim) {
+  zoom = clampZ(z);
+  if (!fromAnim) zTarget = zoom;
+  proj.scale(R * zoom);
+  $("#zoom-in").disabled = zoom >= ZMAX;
+  $("#zoom-out").disabled = zoom <= ZMIN;
+  $("#zoom-reset").disabled = zoom === ZMIN;
+  $("#zoom-level").textContent = `${zoom.toFixed(1)}×`;
+  draw();
+}
+function zoomTo(z) {
+  const from = zoom, to = zTarget = clampZ(z);
+  if (reduce || from === to) { setZoom(to); return; }
+  const i = d3.interpolate(from, to);
+  d3.select("#zoom-level").interrupt().transition().duration(300).ease(d3.easeCubicOut)
+    .tween("zoom", () => t => setZoom(i(t), true));
+}
+$("#zoom-in").addEventListener("click", () => zoomTo(zTarget * 1.6));
+$("#zoom-out").addEventListener("click", () => zoomTo(zTarget / 1.6));
+$("#zoom-reset").addEventListener("click", () => zoomTo(1));
+
+svg.node().addEventListener("wheel", e => {
+  if (!e.ctrlKey && !e.metaKey) return; // trackpad pinch arrives as ctrl + wheel
+  e.preventDefault();
+  setZoom(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)));
+}, { passive: false });
+
+let pinchStart = null;
+const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+svg.node().addEventListener("touchstart", e => {
+  if (e.touches.length === 2) { pinching = true; pinchStart = { d: dist(e.touches), z: zoom }; }
+}, { passive: true });
+svg.node().addEventListener("touchmove", e => {
+  if (pinching && e.touches.length === 2) { e.preventDefault(); setZoom(pinchStart.z * dist(e.touches) / pinchStart.d); }
+}, { passive: false });
+svg.node().addEventListener("touchend", e => { if (e.touches.length < 2) pinching = false; });
+
 svg.call(d3.drag()
+  .filter(e => !e.button && !(e.touches && e.touches.length > 1))
   .on("start", () => { svg.classed("dragging", true); svg.interrupt(); })
   .on("drag", e => {
-    const k = 75 / R;
-    rot = [rot[0] + e.dx * k, Math.max(-80, Math.min(80, rot[1] - e.dy * k)), 0];
+    if (pinching) return;
+    const k = 75 / (R * zoom); // turn less per pixel when zoomed in
+    rot = [rot[0] + e.dx * k, Math.max(-85, Math.min(85, rot[1] - e.dy * k)), 0];
     draw();
   })
   .on("end", () => svg.classed("dragging", false)));
