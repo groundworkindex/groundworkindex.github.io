@@ -2,7 +2,7 @@
 
 A minimalist index of real estate, infrastructure, capital and urban projects around the world, with an interactive globe, photos and links to each project's official site.
 
-Live site: https://chaficag.github.io/groundwork/
+Live site: https://groundworkindex.github.io/
 
 ## Files
 
