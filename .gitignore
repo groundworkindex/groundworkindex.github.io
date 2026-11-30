@@ -1,4 +1,6 @@
-# Built output: Netlify creates this on every deploy
+# docs/ is the built site and IS committed: GitHub Pages serves it.
+
+# Old build folder name
 site/
 
 # Local and editor files

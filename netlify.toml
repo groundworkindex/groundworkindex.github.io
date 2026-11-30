@@ -1,7 +1,7 @@
 # Netlify builds the site from this repository on every push.
 [build]
   command = "python3 build_site.py"
-  publish = "site"
+  publish = "docs"
 
 # Cache photos and map data for a day; the page itself always revalidates.
 [[headers]]

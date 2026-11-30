@@ -1,14 +1,14 @@
-"""Build a standalone static website in ./site from groundwork.html.
+"""Build a standalone static website in ./docs from groundwork.html.
 
 Run:  python3 build_site.py
-The output folder `site/` can be uploaded as-is to any static host
+The output folder `docs/` can be uploaded as-is to any static host
 (Netlify, Cloudflare Pages, GitHub Pages, ...).
 """
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-OUT = ROOT / "site"
+OUT = ROOT / "docs"
 
 DESCRIPTION = ("A minimalist index of real estate, infrastructure, capital and urban "
                "projects around the world, with an interactive globe.")
@@ -61,5 +61,6 @@ if OUT.exists():
 shutil.copy(ROOT / "land-110m.json", OUT / "land-110m.json")
 for img in sorted((ROOT / "images").glob("*.jpg")):
     shutil.copy(img, OUT / "images" / img.name)
+(OUT / ".nojekyll").write_text("", encoding="utf-8")
 (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
 print(f"Built {OUT} with {len(list((OUT / 'images').iterdir()))} images")

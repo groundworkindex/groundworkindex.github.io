@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A minimalist index of real estate, infrastructure, capital and urban projects around the world, with an interactive globe.">
+<meta property="og:title" content="Groundwork Index">
+<meta property="og:description" content="A minimalist index of real estate, infrastructure, capital and urban projects around the world, with an interactive globe.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="images/battersea.jpg">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ededeb' stroke-width='2'/%3E%3Cpath d='M5 16h22M16 5c-4 3-4 19 0 22M16 5c4 3 4 19 0 22' fill='none' stroke='%23ededeb' stroke-width='1.5'/%3E%3Ccircle cx='20.5' cy='11.5' r='2.6' fill='%238193ff'/%3E%3C/svg%3E">
+<style>
+:root { color-scheme: dark; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>Groundwork Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single survey sheet. A turning globe with a readout beside it, then a plain index of projects. */
+/* Single black theme, the same in every viewer setting. */
+:root {
+  --bg: #000000;        /* black */
+  --surface: #0c0d0e;
+  --ink: #ededeb;
+  --muted: #8a9095;
+  --rule: #24282b;
+  --land: #2b3034;
+  --accent: #8193ff;    /* cyanotype blue, lifted for black */
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 400 15px/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.label {
+  font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+
+/* Header */
+header .wrap {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  padding-block: 28px 0;
+}
+.mark { font: 700 15px/1 var(--display); font-stretch: 112%; letter-spacing: .02em; text-transform: uppercase; }
+.mark span { color: var(--accent); }
+nav { display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+nav a { text-decoration: none; }
+nav a:hover { color: var(--ink); }
+
+/* Intro */
+.intro { padding-block: 80px 48px; display: grid; gap: 28px; }
+.intro h1 {
+  margin: 0; max-width: 15ch;
+  font: 500 clamp(40px, 7vw, 84px)/0.98 var(--display);
+  font-stretch: 68%; letter-spacing: -0.01em; text-wrap: balance;
+}
+.intro p { margin: 0; max-width: 52ch; color: var(--muted); font-size: 16px; }
+
+/* Globe */
+.atlas {
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule);
+  padding-block: 20px 32px;
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: center;
+}
+.atlas .label.top { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.globe-box { position: relative; width: 100%; max-width: 540px; aspect-ratio: 1; justify-self: center; }
+#globe { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#globe.dragging { cursor: grabbing; }
+.sphere { fill: var(--surface); stroke: var(--ink); stroke-width: 1; }
+.grat { fill: none; stroke: var(--rule); stroke-width: .6; }
+.land { fill: var(--land); stroke: none; }
+.pt { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
+.pt.dim { fill: var(--muted); opacity: .45; }
+.pt.on { fill: var(--accent); }
+.ring { fill: none; stroke: var(--accent); stroke-width: 1.2; pointer-events: none; }
+.hint { position: absolute; right: 0; bottom: 0; }
+
+.readout { display: grid; gap: 18px; min-width: 0; }
+.readout h2 { margin: 0; font: 600 clamp(28px, 3.4vw, 40px)/1.02 var(--display); font-stretch: 78%; text-wrap: balance; }
+.readout .place { color: var(--muted); }
+.readout .coords { font: 400 13px var(--mono); font-variant-numeric: tabular-nums; }
+.readout p { margin: 0; max-width: 46ch; }
+.stepper { display: flex; gap: 8px; align-items: center; }
+.stepper button {
+  font: 500 13px/1 var(--mono); color: var(--ink); background: none;
+  border: 1px solid var(--rule); border-radius: 999px; width: 36px; height: 36px; cursor: pointer;
+}
+.stepper button:hover { border-color: var(--muted); }
+.stepper span { font: 400 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.links { display: flex; gap: 10px; flex-wrap: wrap; }
+.links a {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 500 13px/1 var(--body); text-decoration: none;
+  padding: 10px 14px; border: 1px solid var(--ink); border-radius: 999px;
+}
+.links a.primary { background: var(--ink); color: var(--bg); }
+.links a:hover { border-color: var(--accent); color: var(--accent); }
+.links a.primary:hover { background: var(--accent); color: var(--bg); }
+.links a .arr { font-family: var(--mono); }
+
+/* Filters */
+.filterbar { display: grid; gap: 12px; padding-block: 40px 28px; }
+.frow { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 12px; align-items: center; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+#q {
+  font: 400 14px var(--body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 9px 16px; width: 100%; max-width: 340px;
+}
+#q::placeholder { color: var(--muted); }
+#q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 560px) { .frow { grid-template-columns: 1fr; gap: 6px; } }
+.filters button {
+  font: 500 13px/1 var(--body); color: var(--muted);
+  background: none; border: 1px solid var(--rule); border-radius: 999px;
+  padding: 9px 14px; cursor: pointer;
+}
+.filters button:hover { color: var(--ink); border-color: var(--muted); }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.filters .n { font-family: var(--mono); font-size: 11px; margin-left: 6px; opacity: .6; }
+
+/* Index */
+.index-head { display: flex; justify-content: space-between; gap: 16px; padding-block: 0 10px; border-bottom: 1px solid var(--ink); }
+.row { border-bottom: 1px solid var(--rule); }
+.row > button {
+  all: unset; box-sizing: border-box; width: 100%; cursor: pointer;
+  display: grid; grid-template-columns: 3ch 96px minmax(0, 2fr) minmax(0, 1.3fr) 7.5rem 9rem 1rem;
+  gap: 20px; align-items: center; padding-block: 14px;
+}
+.thumb { width: 96px; height: 72px; object-fit: cover; display: block; background: var(--land); filter: grayscale(.35); transition: filter .2s; }
+.row:hover .thumb, .row.open .thumb, .row.on .thumb { filter: none; }
+.row > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.row:hover .name, .row.on .name { color: var(--accent); }
+.no { font: 400 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.name { font: 600 19px/1.2 var(--display); font-stretch: 85%; transition: color .15s; }
+.row .place { color: var(--muted); font-size: 14px; }
+.sector { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.status { font-size: 13px; color: var(--muted); display: flex; align-items: baseline; gap: 8px; }
+.status i { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--muted); transform: translateY(-1px); }
+.status i.build { background: var(--accent); }
+.status i.done { background: var(--ink); }
+.status i.plan { background: transparent; border: 1px solid var(--muted); }
+.plus { font: 400 18px/1 var(--mono); color: var(--muted); transition: transform .2s; justify-self: end; }
+.row.open .plus { transform: rotate(45deg); }
+
+.detail {
+  display: grid; grid-template-columns: 3ch minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px;
+  padding-block: 6px 32px;
+}
+.photo { grid-column: 2 / 3; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.photo img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: var(--land); }
+.photo figcaption { font: 400 11px/1.5 var(--mono); color: var(--muted); }
+.thumb.ph {
+  display: grid; place-items: center; font: 600 18px/1 var(--display); font-stretch: 80%; color: var(--muted);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 6px, var(--bg) 6px 12px); border: 1px solid var(--rule); filter: none;
+}
+.ph-frame {
+  aspect-ratio: 3 / 2; width: 100%; display: grid; place-items: center; border: 1px solid var(--rule);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 10px, var(--bg) 10px 20px);
+  font: 400 13px var(--mono); color: var(--muted);
+}
+.photo figcaption a { color: var(--muted); }
+.photo figcaption a:hover { color: var(--ink); }
+.detail .body { grid-column: 3 / 4; display: grid; gap: 20px; align-content: start; min-width: 0; }
+.detail p { margin: 0; max-width: 58ch; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13px; align-content: start; border-top: 1px solid var(--rule); padding-top: 14px; }
+.facts dt { font: 500 11px/1.9 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.empty { padding-block: 32px; color: var(--muted); }
+
+/* About + footer */
+.about { padding-block: 96px 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+.about h2 { margin: 0; font: 500 28px/1.1 var(--display); font-stretch: 75%; text-wrap: balance; }
+.about p { margin: 0 0 12px; color: var(--muted); max-width: 56ch; }
+footer .wrap {
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding-block: 20px 40px; border-top: 1px solid var(--rule);
+  font: 400 12px var(--mono); color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .intro { padding-block: 56px 40px; }
+  .atlas { grid-template-columns: 1fr; gap: 28px; }
+  .row > button { grid-template-columns: 80px minmax(0, 1fr) 1rem; gap: 2px 14px; align-items: baseline; }
+  .row > button .no { display: none; }
+  .thumb { width: 80px; height: 80px; grid-row: 1 / 5; align-self: start; }
+  .row > button .name, .row > button .place, .row > button .sector, .row > button .status { grid-column: 2 / 3; }
+  .row > button .plus { grid-column: 3; grid-row: 1; }
+  .detail { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .photo, .detail .body { grid-column: 1 / -1; }
+  .index-head .cols { display: none; }
+  .about { grid-template-columns: 1fr; padding-block: 64px 32px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="mark">Groundwork<span>.</span></div>
+    <nav aria-label="Sections">
+      <a href="#index">Index</a>
+      <a href="#about">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap intro">
+    <h1>What the world is building, in one index.</h1>
+    <p>A plain record of 43 real estate, infrastructure, capital and urban projects across six continents. Each entry gives location, scale and stage, with links to the source for more.</p>
+  </section>
+
+  <section class="wrap atlas" aria-label="Project locations">
+    <div class="label top"><span>Plate 01 · Orthographic globe</span><span>Drag to turn · Click a point</span></div>
+    <div class="globe-box">
+      <svg id="globe" viewBox="0 0 540 540" role="img" aria-label="Globe showing project locations"></svg>
+    </div>
+    <div class="readout" id="readout" aria-live="polite"></div>
+  </section>
+
+  <section class="wrap" id="index">
+    <div class="filterbar">
+      <div class="frow"><span class="label">Sector</span><div class="filters" role="group" aria-label="Filter by sector" id="f-sector"></div></div>
+      <div class="frow"><span class="label">Region</span><div class="filters" role="group" aria-label="Filter by region" id="f-region"></div></div>
+      <div class="frow"><label class="label" for="q">Search</label><input id="q" type="search" placeholder="Project, city or country" autocomplete="off"></div>
+    </div>
+    <div class="index-head label">
+      <span>Projects <span id="count"></span></span>
+      <span class="cols">Location · Sector · Stage</span>
+    </div>
+    <div id="rows"></div>
+  </section>
+
+  <section class="wrap about" id="about">
+    <h2>A record of the built environment, kept short on purpose.</h2>
+    <div>
+      <p>Groundwork follows projects that change how cities and regions work: towers and districts, rail and tunnels, ports and power, and new towns planned from nothing.</p>
+      <p>Figures come from public reporting and are rounded. Costs and dates on large projects move often; treat every number here as a published estimate and follow each project's official site for current figures.</p>
+      <p>Photographs come from Wikimedia Commons under open licences, credited on each project.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Groundwork Index</span>
+    <span>Data as of November 2026</span>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+const SECTORS = { re: "Real Estate", infra: "Infrastructure", cap: "Capital", urban: "Urban" };
+
+/* DATA START */
+const REGIONS = { eu: "Europe", am: "Americas", mea: "Middle East & Africa", ap: "Asia-Pacific" };
+// k = photo key, r = region, s = sector, stage: build | done | plan
+const PROJECTS = [
+  // Europe
+  { k: "gpe", r: "eu", name: "Grand Paris Express", place: "Paris, France", s: "infra", lat: 48.86, lon: 2.35, stage: "build", status: "Under construction",
+    scale: "200 km · 68 stations", year: "Phased to 2031", site: "https://www.grandparisexpress.fr/",
+    text: "Four new automated metro lines and an extension of Line 14 forming a ring around Paris and linking the suburbs directly, without passing through the centre." },
+  { k: "fehmarn", r: "eu", name: "Fehmarnbelt Tunnel", place: "Rødby, DK – Puttgarden, DE", s: "infra", lat: 54.58, lon: 11.28, stage: "build", status: "Under construction",
+    scale: "18 km immersed tunnel", year: "Early 2030s", site: "https://femern.com/",
+    text: "A road and rail tunnel under the Baltic built from prefabricated concrete elements sunk into a dredged trench. It will be the longest immersed tunnel in the world." },
+  { k: "brenner", r: "eu", name: "Brenner Base Tunnel", place: "Innsbruck, AT – Fortezza, IT", s: "infra", lat: 47.0, lon: 11.5, stage: "build", status: "Under construction",
+    scale: "55 km rail tunnel", year: "Target 2032", site: "https://www.bbt-se.com/",
+    text: "A flat, low-gradient rail tunnel beneath the Alps on the Munich–Verona corridor, built to move freight off the Brenner motorway." },
+  { k: "railbaltica", r: "eu", name: "Rail Baltica", place: "Tallinn – Riga – Kaunas – Warsaw", s: "infra", lat: 56.95, lon: 24.1, stage: "build", status: "Under construction",
+    scale: "~870 km standard gauge", year: "Phased, 2030s", site: "https://www.railbaltica.org/",
+    text: "A new European-gauge railway connecting the three Baltic capitals with Poland and the wider EU network for passengers and freight." },
+  { k: "hs2", r: "eu", name: "HS2", place: "London – Birmingham, United Kingdom", s: "infra", lat: 52.48, lon: -1.89, stage: "build", status: "Under construction",
+    scale: "~225 km high-speed line", year: "Opening window 2036–2039", site: "https://www.hs2.org.uk/",
+    text: "A new high-speed railway between London and Birmingham with new stations at Old Oak Common and Birmingham Curzon Street. A 2026 reset moved first services into the late 2030s." },
+  { k: "stockholm", r: "eu", name: "Stockholm Bypass", place: "Stockholm, Sweden", s: "infra", lat: 59.35, lon: 17.85, stage: "build", status: "Under construction",
+    scale: "21 km motorway · 18 km in tunnel", year: "Early 2030s", site: "https://www.trafikverket.se/vara-projekt/projekt-i-stockholms-lan/E4-Forbifart-Stockholm/",
+    text: "The E4 Förbifart Stockholm: a motorway link west of the city, mostly in rock tunnel, passing under Lake Mälaren to join the southern and northern suburbs." },
+  { k: "battersea", r: "eu", name: "Battersea Power Station", place: "London, United Kingdom", s: "re", lat: 51.48, lon: -0.14, stage: "done", status: "Open, phases continuing",
+    scale: "42-acre redevelopment", year: "Opened 2022", site: "https://batterseapowerstation.co.uk/",
+    text: "A Grade II* listed power station turned into homes, offices and shops, with a new Northern line station serving the site." },
+  { k: "kingscross", r: "eu", name: "King's Cross", place: "London, United Kingdom", s: "re", lat: 51.535, lon: -0.125, stage: "done", status: "Largely complete",
+    scale: "67-acre regeneration", year: "Final phases 2020s", site: "https://www.kingscross.co.uk/",
+    text: "Former railway lands behind King's Cross and St Pancras stations, turned into homes, offices, an art school campus and public squares around restored Victorian goods buildings." },
+  { k: "hafencity", r: "eu", name: "HafenCity", place: "Hamburg, Germany", s: "urban", lat: 53.54, lon: 10.0, stage: "build", status: "In progress",
+    scale: "157 ha inner-city expansion", year: "Completion 2030s", site: "https://www.hafencity.com/",
+    text: "Old port land beside Hamburg's centre being rebuilt as a mixed district for homes, offices and culture, enlarging the city centre by around 40 per cent." },
+  { k: "nordhavn", r: "eu", name: "Nordhavn", place: "Copenhagen, Denmark", s: "urban", lat: 55.72, lon: 12.6, stage: "build", status: "In progress",
+    scale: "Former industrial harbour district", year: "Phased over decades", site: "https://byoghavn.dk/",
+    text: "A working port turned into a waterfront district built in small islands and canals, served by an extension of the Copenhagen Metro." },
+  { k: "hinkley", r: "eu", name: "Hinkley Point C", place: "Somerset, United Kingdom", s: "cap", lat: 51.21, lon: -3.13, stage: "build", status: "Under construction",
+    scale: "3.2 GW nuclear station", year: "Around 2030", site: "https://www.edfenergy.com/energy/nuclear-new-build-projects/hinkley-point-c",
+    text: "Two EPR reactors on the Severn estuary, the first new nuclear power station in Britain in over two decades." },
+  { k: "sizewell", r: "eu", name: "Sizewell C", place: "Suffolk, United Kingdom", s: "cap", lat: 52.215, lon: 1.62, stage: "build", status: "Under construction",
+    scale: "3.2 GW nuclear station", year: "Late 2030s", site: "https://www.sizewellc.com/",
+    text: "A twin-reactor nuclear power station on the Suffolk coast, modelled on Hinkley Point C, with the UK government as its largest shareholder." },
+  { k: "dogger", r: "eu", name: "Dogger Bank Wind Farm", place: "North Sea, off Yorkshire", s: "cap", lat: 54.75, lon: 1.9, stage: "build", status: "Phased commissioning",
+    scale: "3.6 GW offshore wind", year: "Phases from 2023", site: "https://doggerbank.com/",
+    text: "The world's largest offshore wind farm, built in three phases more than 130 km off the north-east English coast." },
+
+  // Americas
+  { k: "ontario", r: "am", name: "Ontario Line", place: "Toronto, Canada", s: "infra", lat: 43.65, lon: -79.38, stage: "build", status: "Under construction",
+    scale: "15.6 km · 15 stations", year: "Early 2030s", site: "https://www.metrolinx.com/en/projects-and-programs/ontario-line",
+    text: "A new subway line crossing downtown Toronto from Exhibition Place to the Ontario Science Centre, relieving the crowded Line 1." },
+  { k: "hudson", r: "am", name: "Hudson Tunnel Project", place: "New Jersey – New York, USA", s: "infra", lat: 40.76, lon: -74.01, stage: "build", status: "Under construction",
+    scale: "New two-track rail tunnel", year: "New tunnel ~2035", site: "https://www.gatewayprogram.org/",
+    text: "A new rail tunnel under the Hudson River into Penn Station, followed by a full rebuild of the 1910 tunnels damaged by Hurricane Sandy." },
+  { k: "cahsr", r: "am", name: "California High-Speed Rail", place: "Central Valley, California, USA", s: "infra", lat: 36.74, lon: -119.79, stage: "build", status: "Under construction",
+    scale: "171 mi first segment", year: "Early 2030s target", site: "https://hsr.ca.gov/",
+    text: "A planned high-speed railway between San Francisco and Los Angeles, being built first between Merced and Bakersfield." },
+  { k: "gordie", r: "am", name: "Gordie Howe International Bridge", place: "Detroit, USA – Windsor, Canada", s: "infra", lat: 42.29, lon: -83.10, stage: "done", status: "Open",
+    scale: "853 m cable-stayed main span", year: "Opened July 2026", site: "https://www.gordiehoweinternationalbridge.com/",
+    text: "A six-lane cable-stayed bridge over the Detroit River, giving North America's busiest trade crossing a direct motorway link." },
+  { k: "bogota", r: "am", name: "Bogotá Metro Line 1", place: "Bogotá, Colombia", s: "infra", lat: 4.63, lon: -74.10, stage: "build", status: "Under construction",
+    scale: "23.9 km elevated · 16 stations", year: "Opening 2027–28", site: "https://www.metrodebogota.gov.co/",
+    text: "The Colombian capital's first metro line, an elevated driverless railway from the southwest of the city to Calle 72." },
+  { k: "missionrock", r: "am", name: "Mission Rock", place: "San Francisco, USA", s: "re", lat: 37.775, lon: -122.389, stage: "build", status: "In progress",
+    scale: "28-acre neighbourhood", year: "Phased", site: "https://missionrock.com/",
+    text: "A new waterfront neighbourhood on a former parking lot beside Oracle Park, with homes, offices, shops and a large public park." },
+  { k: "chancay", r: "am", name: "Chancay Port", place: "Chancay, Peru", s: "cap", lat: -11.57, lon: -77.27, stage: "done", status: "Operational, expanding",
+    scale: "~US$3.5bn first phase", year: "Opened 2024", site: "https://coscochancay.pe/",
+    text: "A deep-water container and bulk port north of Lima built to shorten shipping routes between South America and Asia." },
+
+  // Middle East & Africa
+  { k: "jeddah", r: "mea", name: "Jeddah Tower", place: "Jeddah, Saudi Arabia", s: "re", lat: 21.73, lon: 39.08, stage: "build", status: "Under construction",
+    scale: "1,000 m+ planned height", year: "Target 2028", site: "https://jec-sa.com/",
+    text: "A supertall mixed-use tower at the centre of the Jeddah Economic City district. Work restarted in 2025 after several years paused." },
+  { k: "azizi", r: "mea", name: "Burj Azizi", place: "Dubai, UAE", s: "re", lat: 25.21, lon: 55.27, stage: "build", status: "Under construction",
+    scale: "725 m · 131 floors", year: "Target 2028", site: "https://azizidevelopments.com/",
+    text: "A supertall on Sheikh Zayed Road planned as the world's second-tallest building, with homes, a hotel and a vertical mall." },
+  { k: "riyadh", r: "mea", name: "Riyadh Metro", place: "Riyadh, Saudi Arabia", s: "infra", lat: 24.71, lon: 46.68, stage: "done", status: "Open",
+    scale: "176 km · 6 lines", year: "Opened 2024–25", site: "https://www.rcrc.gov.sa/",
+    text: "A six-line driverless metro across the Saudi capital, opened in stages between December 2024 and January 2025." },
+  { k: "neom", r: "mea", name: "NEOM", place: "Tabuk Province, Saudi Arabia", s: "urban", lat: 28.0, lon: 35.2, stage: "plan", status: "Scaled back, under review",
+    scale: "26,500 km² region", year: "The Line paused until after 2030", site: "https://www.neom.com/",
+    text: "A planned region on the Red Sea that includes The Line, a proposed linear city. After a 2026 review its scope was cut and work on The Line paused." },
+  { k: "nac", r: "mea", name: "New Administrative Capital", place: "East of Cairo, Egypt", s: "urban", lat: 30.02, lon: 31.76, stage: "build", status: "Partly occupied",
+    scale: "~700 km² new capital", year: "Phased", site: "https://acud.eg/",
+    text: "A new seat of government east of Cairo, with ministries, a business district led by the Iconic Tower, and housing built in stages." },
+  { k: "eko", r: "mea", name: "Eko Atlantic", place: "Lagos, Nigeria", s: "urban", lat: 6.41, lon: 3.41, stage: "build", status: "In progress",
+    scale: "~10 km² reclaimed land", year: "Ongoing", site: "https://www.ekoatlantic.com/",
+    text: "A new city district built on land reclaimed from the Atlantic and protected by a sea wall along Victoria Island." },
+  { k: "konza", r: "mea", name: "Konza Technopolis", place: "Machakos County, Kenya", s: "urban", lat: -1.68, lon: 37.15, stage: "build", status: "In progress",
+    scale: "5,000-acre technology city", year: "Phased", site: "https://konza.go.ke/",
+    text: "A planned technology city south of Nairobi, part of Kenya's Vision 2030, with a data centre, university and housing in its first phase." },
+  { k: "dwc", r: "mea", name: "Al Maktoum International Expansion", place: "Dubai South, UAE", s: "cap", lat: 24.89, lon: 55.16, stage: "build", status: "Under construction",
+    scale: "~US$35bn · 150m passengers/yr first phase", year: "First phase 2032", site: "https://www.dubaiairports.ae/",
+    text: "A new passenger terminal and five runways at Dubai World Central, planned to take over all of Dubai International's traffic." },
+
+  // Asia-Pacific
+  { k: "merdeka", r: "ap", name: "Merdeka 118", place: "Kuala Lumpur, Malaysia", s: "re", lat: 3.14, lon: 101.70, stage: "done", status: "Complete",
+    scale: "678.9 m · 118 floors", year: "Completed 2023", site: "https://merdeka118.com/",
+    text: "The second-tallest building in the world, anchoring a mixed-use precinct beside the Stadium Merdeka heritage site." },
+  { k: "toranomon", r: "ap", name: "Toranomon Hills", place: "Tokyo, Japan", s: "re", lat: 35.667, lon: 139.749, stage: "done", status: "Complete",
+    scale: "Four towers, tallest 266 m", year: "Completed 2023", site: "https://www.toranomonhills.com/",
+    text: "A cluster of towers built around a new subway station in central Tokyo, joined by decks and gardens over the Loop Road No. 2 tunnel." },
+  { k: "azabudai", r: "ap", name: "Azabudai Hills", place: "Tokyo, Japan", s: "re", lat: 35.660, lon: 139.740, stage: "done", status: "Complete",
+    scale: "8.1 ha · 325 m main tower", year: "Opened 2023", site: "https://www.azabudai-hills.com/",
+    text: "A mixed district in Minato built around a central green, with Mori JP Tower as Japan's tallest building at opening." },
+  { k: "barangaroo", r: "ap", name: "Barangaroo", place: "Sydney, Australia", s: "re", lat: -33.861, lon: 151.201, stage: "build", status: "Final phases",
+    scale: "22 ha waterfront precinct", year: "Phased, late 2020s", site: "https://www.barangaroo.com/",
+    text: "A former container wharf on Sydney Harbour turned into offices, homes and a headland park, with a metro station opened in 2024." },
+  { k: "nusantara", r: "ap", name: "Nusantara", place: "East Kalimantan, Indonesia", s: "urban", lat: -0.97, lon: 116.7, stage: "build", status: "In progress",
+    scale: "~256,000 ha capital region", year: "Phased to 2045", site: "https://ikn.go.id/",
+    text: "A new national capital planned on Borneo to take government functions away from Jakarta, built in stages around a central government core." },
+  { k: "northern", r: "ap", name: "Northern Metropolis", place: "Hong Kong SAR", s: "urban", lat: 22.5, lon: 114.1, stage: "plan", status: "Planning and early works",
+    scale: "~30,000 ha zone", year: "Phased, 2030s–2040s", site: "https://www.nm.gov.hk/",
+    text: "A long-range plan for the northern New Territories along the Shenzhen border: housing, an innovation and technology district and new rail links." },
+  { k: "xiongan", r: "ap", name: "Xiong'an New Area", place: "Hebei, China", s: "urban", lat: 39.03, lon: 115.95, stage: "build", status: "In progress",
+    scale: "~1,770 km² new area", year: "Phased to 2035", site: "http://www.xiongan.gov.cn/",
+    text: "A new city southwest of Beijing planned to take non-capital functions such as state companies and universities out of the capital." },
+  { k: "amaravati", r: "ap", name: "Amaravati", place: "Andhra Pradesh, India", s: "urban", lat: 16.51, lon: 80.52, stage: "build", status: "In progress",
+    scale: "~217 km² capital city", year: "Works resumed 2025", site: "https://crda.ap.gov.in/",
+    text: "A new state capital on the Krishna River for Andhra Pradesh. Construction restarted in 2025 after a five-year pause." },
+  { k: "mahsr", r: "ap", name: "Mumbai–Ahmedabad High-Speed Rail", place: "Maharashtra – Gujarat, India", s: "infra", lat: 21.17, lon: 72.83, stage: "build", status: "Under construction",
+    scale: "508 km · 12 stations", year: "First section 2027", site: "https://nhsrcl.in/",
+    text: "India's first high-speed railway, built with Japanese Shinkansen technology. A first section between Surat and Bilimora is set to open in 2027." },
+  { k: "sydmetro", r: "ap", name: "Sydney Metro", place: "Sydney, Australia", s: "infra", lat: -33.87, lon: 151.21, stage: "build", status: "Expanding",
+    scale: "Driverless metro network", year: "Phased to early 2030s", site: "https://www.sydneymetro.info/",
+    text: "A driverless metro network growing across Sydney. The city section opened in 2024; Metro West and the Western Sydney Airport line are under construction." },
+  { k: "wsi", r: "ap", name: "Western Sydney International", place: "Badgerys Creek, Australia", s: "cap", lat: -33.88, lon: 150.72, stage: "build", status: "Opening",
+    scale: "Greenfield airport · 24-hour ops", year: "Opening 2026", site: "https://www.westernsydney.com.au/",
+    text: "Sydney's second major airport, with no curfew, linked to the city by a new metro line through the Western Parkland City." },
+  { k: "nmia", r: "ap", name: "Navi Mumbai International Airport", place: "Navi Mumbai, India", s: "cap", lat: 18.99, lon: 73.07, stage: "done", status: "Open, expanding",
+    scale: "Up to 90m passengers/yr at full build", year: "Opened Dec 2025", site: "https://www.nmiairport.co.in/",
+    text: "Mumbai's second airport, opened in December 2025 and planned to grow in five phases to relieve the city's main airport." },
+  { k: "longthanh", r: "ap", name: "Long Thanh International Airport", place: "Dong Nai, Vietnam", s: "cap", lat: 10.79, lon: 107.04, stage: "build", status: "Opening",
+    scale: "25m passengers/yr first phase", year: "Opening December 2026", site: "https://www.acv.vn/",
+    text: "A new international gateway east of Ho Chi Minh City, set to take long-haul international flights from Tan Son Nhat in stages." },
+  { k: "snowy", r: "ap", name: "Snowy 2.0", place: "Snowy Mountains, Australia", s: "cap", lat: -35.77, lon: 148.43, stage: "build", status: "Under construction",
+    scale: "2,200 MW pumped hydro", year: "Late 2029", site: "https://www.snowyhydro.com.au/snowy-20/",
+    text: "A pumped-hydro scheme linking two existing reservoirs through 27 km of tunnels, built to store renewable power for the eastern grid." },
+  { k: "tuas", r: "ap", name: "Tuas Port", place: "Singapore", s: "cap", lat: 1.24, lon: 103.62, stage: "build", status: "Phased opening",
+    scale: "65m TEU/yr at completion", year: "Completion 2040s", site: "https://www.mpa.gov.sg/",
+    text: "A fully automated container port on reclaimed land in western Singapore, consolidating all of the city's container terminals in one place." },
+];
+const CREDITS = {"gpe": {"author": "Chris93", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:La_Plaine_-_Stade_de_France_-_chantier_Grand_Paris_Express_01.jpg"}, "fehmarn": {"author": "Lars Plougmann", "license": "CC BY-SA 2.0", "source": "https://commons.wikimedia.org/wiki/File:Fehmern_Belt_fixed_link_construction_(51315769064).jpg"}, "brenner": {"author": "Wasquewhat", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Tunnelsegment_Brenner-Basis-Tunnel_Franzensfeste.jpg"}, "railbaltica": {"author": "Karljohan29", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Construction_of_Rail_Baltica_%C3%9Clemiste_terminal_in_Tallinn_-_May_2024_(8).jpg"}, "ontario": {"author": "Transportfan70", "license": "CC BY 4.0", "source": "https://commons.wikimedia.org/wiki/File:Ontario_Line_Exhibition_station_construction_2026.jpg"}, "jeddah": {"author": "Kolaiel Alghamdi", "license": "CC BY 4.0", "source": "https://commons.wikimedia.org/wiki/File:Jeddah_Tower,_July_17th,_2025.jpg"}, "merdeka": {"author": "Ahmad Ali Karim", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Merdeka_Tower_20241022_-_full_2.jpg"}, "battersea": {"author": "Gaetan Lee", "license": "CC BY 2.0", "source": "https://commons.wikimedia.org/wiki/File:Battersea_Power_Station_in_London.jpg"}, "nusantara": {"author": "Dianrana", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Istana_Garuda_IKN.png"}, "northern": {"author": "HGoejyu WALGOI", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:HK_%E4%B8%AD%E5%8D%80_Central_%E6%84%9B%E4%B8%81%E5%A0%A1%E5%BB%A3%E5%A0%B4_Edinburgh_Place_%E9%A6%99%E6%B8%AF%E8%A6%8F%E5%8A%83%E5%8F%8A%E5%9F%BA%E5%BB%BA%E5%B1%95%E8%A6%BD%E9%A4%A8_City_Gallery_%E5%8C%97%E9%83%A8%E9%83%BD%E6%9C%83%E5%8D%80_Northern_Metropolis_map_October_2024_R12S_05.jpg"}, "chancay": {"author": "Lamder", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Juan_Brignardello_Vela_en_el_Puerto_de_Chancay_Al_Culminar_las_Obras-cut.jpg"}, "wsi": {"author": "Rob.au", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Western_Sydney_International_Airport_Forecourt.jpg"}, "hinkley": {"author": "Nick Chipchase", "license": "CC BY-SA 2.0", "source": "https://commons.wikimedia.org/wiki/File:Construction_of_new_power_station_at_Hinkley_Point_(geograph_5569899).jpg"}, "eko": {"author": "Heinrich-Böll-Stiftung", "license": "CC BY-SA 2.0", "source": "https://commons.wikimedia.org/wiki/File:Eko_Atlantic_City_(5209072338).jpg"}, "hs2": {"author": "David Hawgood", "license": "CC BY-SA 2.0", "source": "https://commons.wikimedia.org/wiki/File:HS2_viaduct_construction_site_-_geograph.org.uk_-_6936327.jpg"}, "cahsr": {"author": "Unknown author", "license": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:WascoViaduct_2020March.png"}, "riyadh": {"author": "Saudi Press Agency (SPA)", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Riyadh_Metro_(2024).jpg"}, "sydmetro": {"author": "Gareth Edwards", "license": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Gadigal_metro_station_20180412.jpg"}, "stockholm": {"author": "Johannes Scherman", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:F%C3%B6rbifart_Stockholm_Akalla_mars_2022.jpg"}, "gordie": {"author": "Chris Woodrich", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Gordie_Howe_International_Bridge_from_Black_Oak_Park,_Windsor,_Ontario,_2025-06-07_04.jpg"}, "bogota": {"author": "ShijiKamio", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Viaducto_L%C3%ADnea_1_en_Portal_Am%C3%A9ricas.jpg"}, "toranomon": {"author": "Syced", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Toranomon_Hills_Station_Tower.jpg"}, "azabudai": {"author": "Syced", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Azabudai_Hills,_opening_day_41.jpg"}, "kingscross": {"author": "AndyScott", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Coal_Drops_Yard,_King%27s_Cross.jpg"}, "barangaroo": {"author": "Dietmar Rabich", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Millers_Point_--_2019_--_2198.jpg"}, "missionrock": {"author": "Pi.1415926535", "license": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Northbound_train_passing_Mission_Rock_station,_April_2018.JPG"}, "neom": {"author": "NASA Johnson Space Center", "license": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:ISS074-E-834662_-_View_of_Saudi_Arabia_-_Sindalah_Marina_-_Red_Sea_-_Neom_Residential_Camp_01_-_Sharm_Mujawwa_Bay_(cropped).jpg"}, "nac": {"author": "Abdelrhman 1990", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:The_Government_District,_New_Capital_1.jpg"}, "amaravati": {"author": "IM3847", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:MLA_and_MLC_quarters_in_Amaravati_(March_2019)_06.jpg"}, "xiongan": {"author": "Charlie fong", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Xiongancitizenservicecenter201910.jpg"}, "hafencity": {"author": "Ajepbah", "license": "CC BY-SA 3.0 de", "source": "https://commons.wikimedia.org/wiki/File:Ericush%C3%B6ft_(Hamburg-HafenCity).14.12471.ajb.jpg"}, "nordhavn": {"author": "Bob Collowan", "license": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Nordhavnen_(K%C3%B8benhavn).JPG"}, "dwc": {"author": "Marlin Le", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Dubai-World_Central_-_Al_Maktoum_International_Airport.jpg"}, "nmia": {"author": "Suraj Digrase", "license": "CC0", "source": "https://commons.wikimedia.org/wiki/File:Navi_Mumbai_Airport_(96252).jpg"}, "longthanh": {"author": "Hehebisbis", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Dji-0031-2479-7509-26233946999421542541397.jpg"}, "sizewell": {"author": "Hugh Venables", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Sizewell_C_construction_site_(geograph_8176167).jpg"}, "tuas": {"author": "ZKang123", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Tuas_Port_20230801_134054.jpg"}, "snowy": {"author": "Thennicke", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Talbingo_Reservoir,_near_Talbingo_NSW.jpg", "note": "Talbingo Reservoir, the scheme's lower reservoir"}, "hudson": {"author": "Izthewiz12", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:North_River_Tunnel_Portal.jpg", "note": "Portal of the existing North River Tunnels"}, "dogger": {"author": "DS Pugh", "license": "CC BY-SA 2.0", "source": "https://commons.wikimedia.org/wiki/File:Dogger_Bank_Wind_Farm_Substation_-_geograph.org.uk_-_7595025.jpg", "note": "Onshore substation at Creyke Beck"}};
+PROJECTS.forEach((p, i) => { p.id = i; p.credit = CREDITS[p.k] || null; p.img = p.credit ? `images/${p.k}.jpg` : null; });
+/* DATA END */
+
+const $ = s => document.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt = (v, pos, neg) => Math.abs(v).toFixed(2) + "°" + (v >= 0 ? pos : neg);
+const coords = p => `${fmt(p.lat, "N", "S")} ${fmt(p.lon, "E", "W")}`;
+const ext = (href, label, cls = "") => `<a class="${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${label}<span class="arr" aria-hidden="true">↗</span></a>`;
+const host = u => new URL(u).hostname.replace(/^www\./, "");
+const linksFor = p => ext(p.site, `Official site · ${host(p.site)}`, "primary");
+const creditFor = p => `<a href="${p.credit.source}" target="_blank" rel="noopener noreferrer">${p.credit.author}</a>, ${p.credit.license}`;
+
+let filter = "all", region = "all", query = "";
+try {
+  const f = localStorage.getItem("gw-filter"); if (f && (f === "all" || SECTORS[f])) filter = f;
+  const r = localStorage.getItem("gw-region"); if (r && (r === "all" || REGIONS[r])) region = r;
+} catch (e) {}
+let selected = 0;
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const matches = p => (filter === "all" || p.s === filter) && (region === "all" || p.r === region)
+  && (!query || norm(`${p.name} ${p.place} ${REGIONS[p.r]} ${SECTORS[p.s]}`).includes(query));
+const visible = () => PROJECTS.filter(matches);
+
+/* ---------- Globe ---------- */
+const S = 540, R = 258;
+const svg = d3.select("#globe");
+const proj = d3.geoOrthographic().scale(R).translate([S / 2, S / 2]).clipAngle(90).precision(0.4);
+const path = d3.geoPath(proj);
+let rot = [-PROJECTS[0].lon, -PROJECTS[0].lat * 0.6, 0];
+proj.rotate(rot);
+
+svg.append("path").datum({ type: "Sphere" }).attr("class", "sphere");
+svg.append("path").datum(d3.geoGraticule10()).attr("class", "grat");
+const landPath = svg.append("path").attr("class", "land");
+const ring = svg.append("circle").attr("class", "ring").attr("r", 11);
+const ptsG = svg.append("g");
+const pts = ptsG.selectAll("circle").data(PROJECTS).join("circle")
+  .attr("class", "pt").attr("r", 5)
+  .on("click", (e, p) => { select(p.id, { rotate: true, openRow: true }); })
+  .on("mouseenter", (e, p) => markRow(p.id))
+  .on("mouseleave", () => markRow(null));
+pts.append("title").text(p => p.name);
+
+let land = null;
+fetch("land-110m.json").then(r => r.json()).then(t => { land = topojson.feature(t, t.objects.land); draw(); }).catch(() => {});
+
+function draw() {
+  proj.rotate(rot);
+  svg.selectAll(".sphere, .grat").attr("d", path);
+  if (land) landPath.attr("d", path(land));
+  const center = [-rot[0], -rot[1]];
+  const vis = new Set(visible().map(p => p.id));
+  pts.each(function (p) {
+    const front = d3.geoDistance([p.lon, p.lat], center) < Math.PI / 2 - 0.02;
+    const [x, y] = proj([p.lon, p.lat]);
+    d3.select(this).attr("cx", x).attr("cy", y).attr("display", front ? null : "none")
+      .classed("on", p.id === selected).classed("dim", !vis.has(p.id));
+  });
+  const s = PROJECTS[selected];
+  const sFront = d3.geoDistance([s.lon, s.lat], center) < Math.PI / 2 - 0.02;
+  const [sx, sy] = proj([s.lon, s.lat]);
+  ring.attr("cx", sx).attr("cy", sy).attr("display", sFront ? null : "none");
+  pts.filter(p => p.id === selected).raise();
+}
+
+function rotateTo(p) {
+  const target = [-p.lon, -p.lat * 0.6, 0];
+  if (reduce) { rot = target; draw(); return; }
+  const from = rot.slice();
+  let dl = target[0] - from[0]; dl = ((dl + 540) % 360) - 180; // shortest way round
+  const to = [from[0] + dl, target[1], 0];
+  const i = d3.interpolate(from, to);
+  d3.select({}).transition().duration(900).ease(d3.easeCubicInOut)
+    .tween("rot", () => t => { rot = i(t); draw(); });
+}
+
+svg.call(d3.drag()
+  .on("start", () => { svg.classed("dragging", true); svg.interrupt(); })
+  .on("drag", e => {
+    const k = 75 / R;
+    rot = [rot[0] + e.dx * k, Math.max(-80, Math.min(80, rot[1] - e.dy * k)), 0];
+    draw();
+  })
+  .on("end", () => svg.classed("dragging", false)));
+
+/* ---------- Readout ---------- */
+function renderReadout() {
+  const list = visible().length ? visible() : PROJECTS;
+  const p = PROJECTS[selected];
+  const pos = Math.max(0, list.indexOf(p));
+  $("#readout").innerHTML = `
+    <div class="label">${SECTORS[p.s]} · ${p.status}</div>
+    <div style="display:grid;gap:6px">
+      <h2>${p.name}</h2>
+      <div class="place">${p.place}</div>
+      <div class="coords">${coords(p)}</div>
+    </div>
+    <p>${p.text}</p>
+    <div class="links">${linksFor(p)}</div>
+    <div class="stepper">
+      <button type="button" id="prev" aria-label="Previous project">←</button>
+      <button type="button" id="next" aria-label="Next project">→</button>
+      <span>${String(pos + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}</span>
+    </div>`;
+  const step = d => { const n = list[(pos + d + list.length) % list.length]; select(n.id, { rotate: true }); };
+  $("#prev").onclick = () => step(-1);
+  $("#next").onclick = () => step(1);
+}
+
+function select(id, { rotate = false, openRow = false } = {}) {
+  if (!matches(PROJECTS[id])) { filter = "all"; region = "all"; query = ""; $("#q").value = ""; renderFilters(); }
+  selected = id;
+  if (openRow) open.add(id);
+  renderReadout(); renderRows(); draw();
+  if (rotate) rotateTo(PROJECTS[id]);
+  if (openRow) document.getElementById("row-" + id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+}
+
+/* ---------- Filters ---------- */
+function chips(el, names, current, count, prefix) {
+  el.innerHTML = ["all", ...Object.keys(names)].map(k =>
+    `<button type="button" id="${prefix}-${k}" data-k="${k}" aria-pressed="${current === k}">${k === "all" ? "All" : names[k]}<span class="n">${count(k)}</span></button>`
+  ).join("");
+}
+function renderFilters() {
+  chips($("#f-sector"), SECTORS, filter, k => PROJECTS.filter(p => (k === "all" || p.s === k) && (region === "all" || p.r === region)).length, "fs");
+  chips($("#f-region"), REGIONS, region, k => PROJECTS.filter(p => (k === "all" || p.r === k) && (filter === "all" || p.s === filter)).length, "fr");
+}
+function refilter() {
+  try { localStorage.setItem("gw-filter", filter); localStorage.setItem("gw-region", region); } catch (e) {}
+  renderFilters();
+  const list = visible();
+  if (list.length && !list.includes(PROJECTS[selected])) select(list[0].id, { rotate: true });
+  else { renderReadout(); renderRows(); draw(); }
+}
+$("#f-sector").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { filter = b.dataset.k; refilter(); } });
+$("#f-region").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { region = b.dataset.k; refilter(); } });
+$("#q").addEventListener("input", e => { query = norm(e.target.value.trim()); refilter(); });
+
+/* ---------- Rows ---------- */
+const open = new Set();
+function markRow(id) { document.querySelectorAll(".row").forEach(r => r.classList.toggle("on", +r.dataset.id === id)); }
+function renderRows() {
+  const list = visible();
+  $("#count").textContent = "· " + String(list.length).padStart(2, "0");
+  $("#rows").innerHTML = list.length ? list.map((p, i) => `
+    <div class="row${open.has(p.id) ? " open" : ""}" id="row-${p.id}" data-id="${p.id}">
+      <button type="button" aria-expanded="${open.has(p.id)}" aria-controls="d-${p.id}">
+        <span class="no">${String(i + 1).padStart(2, "0")}</span>
+        ${p.img ? `<img class="thumb" src="${p.img}" alt="${p.name}" loading="lazy" width="96" height="72">` : `<span class="thumb ph" aria-hidden="true">${p.name.split(/[\s–-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("")}</span>`}
+        <span class="name">${p.name}</span>
+        <span class="place">${p.place}</span>
+        <span class="sector">${SECTORS[p.s]}</span>
+        <span class="status"><i class="${p.stage}"></i>${p.status}</span>
+        <span class="plus" aria-hidden="true">+</span>
+      </button>
+      <div class="detail" id="d-${p.id}" ${open.has(p.id) ? "" : "hidden"}>
+        ${p.img ? `<figure class="photo">
+          <img src="${p.img}" alt="${p.name}" loading="lazy">
+          <figcaption>${p.credit.note ? p.credit.note + ". " : ""}Photo: ${creditFor(p)}</figcaption>
+        </figure>` : `<figure class="photo">
+          <div class="ph-frame"><span>${coords(p)}</span></div>
+          <figcaption>No openly licensed photo yet. See the official site for images.</figcaption>
+        </figure>`}
+        <div class="body">
+          <p>${p.text}</p>
+          <dl class="facts">
+            <dt>Scale</dt><dd>${p.scale}</dd>
+            <dt>Timeline</dt><dd>${p.year}</dd>
+            <dt>Position</dt><dd>${coords(p)}</dd>
+          </dl>
+          <div class="links">${linksFor(p)}</div>
+        </div>
+      </div>
+    </div>`).join("") : `<p class="empty">No projects match these filters. Try another sector or region, or clear the search.</p>`;
+}
+$("#rows").addEventListener("click", e => {
+  const b = e.target.closest(".row > button"); if (!b) return;
+  const id = +b.parentElement.dataset.id;
+  if (open.has(id)) { open.delete(id); renderRows(); }
+  else { open.add(id); select(id, { rotate: true }); }
+});
+$("#rows").addEventListener("mouseover", e => { const r = e.target.closest(".row"); if (r) markRow(+r.dataset.id); });
+$("#rows").addEventListener("mouseleave", () => markRow(null));
+
+renderFilters();
+selected = (visible()[0] || PROJECTS[0]).id;
+rot = [-PROJECTS[selected].lon, -PROJECTS[selected].lat * 0.6, 0];
+renderReadout(); renderRows(); draw();
+</script>
+</body>
+</html>
