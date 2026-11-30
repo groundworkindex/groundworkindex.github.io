@@ -1,0 +1,7 @@
+# Built output: Netlify creates this on every deploy
+site/
+
+# Local and editor files
+.DS_Store
+.claude/
+__pycache__/
